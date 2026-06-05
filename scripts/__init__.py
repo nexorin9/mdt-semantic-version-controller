@@ -1,0 +1,1 @@
+"""Scripts package for MDT Semantic Version Controller"""

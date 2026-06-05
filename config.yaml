@@ -1,0 +1,133 @@
+# MDT语义版本控制器配置文件
+# 符合卫健委电子病历基本规范（2010版）
+
+# ============================================================
+# 优先级规则（科室基础权重 + 场景覆盖条件 + 例外情况）
+# ============================================================
+priority_rules:
+  影像科:
+    base_weight: 70.0
+    override_conditions:
+      - condition_type: "frozen_pathology"
+        weight_delta: 15.0
+        description: "术中冰冻病理场景，影像科意见权重上调"
+      - condition_type: "imaging_revision"
+        weight_delta: 10.0
+        description: "影像复核场景，影像科意见权重上调"
+      - condition_type: "emergency"
+        weight_delta: 5.0
+        description: "急诊场景，影像科意见权重小幅上调"
+    exceptions:
+      - context: "影像复核+急诊"
+        weight_delta: -5.0
+        description: "影像复核且急诊时，权重略微下调"
+
+  病理科:
+    base_weight: 80.0
+    override_conditions:
+      - condition_type: "frozen_pathology"
+        weight_delta: 20.0
+        description: "术中冰冻病理场景，病理科意见权重显著上调"
+      - condition_type: "critical_diagnosis"
+        weight_delta: 15.0
+        description: "关键诊断场景，病理科意见权重上调"
+      - condition_type: "oncology_mdt"
+        weight_delta: 10.0
+        description: "肿瘤MDT场景，病理科意见权重上调"
+    exceptions:
+      - context: "冰冻病理+影像复核冲突"
+        weight_delta: -10.0
+        description: "冰冻病理与影像复核冲突时，权重下调"
+
+  外科:
+    base_weight: 60.0
+    override_conditions:
+      - condition_type: "surgical_decision"
+        weight_delta: 12.0
+        description: "手术决策场景，外科意见权重上调"
+      - condition_type: "intraoperative"
+        weight_delta: 8.0
+        description: "术中场景，外科意见权重上调"
+      - condition_type: "emergency"
+        weight_delta: 10.0
+        description: "急诊场景，外科意见权重上调"
+    exceptions:
+      - context: "影像复核+外科"
+        weight_delta: -10.0
+        description: "影像复核时，外科权重下调（以影像科为准）"
+
+  肿瘤科:
+    base_weight: 65.0
+    override_conditions:
+      - condition_type: "oncology_mdt"
+        weight_delta: 18.0
+        description: "肿瘤MDT场景，肿瘤科意见权重显著上调"
+      - condition_type: "staging"
+        weight_delta: 12.0
+        description: "分期讨论场景，肿瘤科意见权重上调"
+    exceptions: []
+
+  麻醉科:
+    base_weight: 55.0
+    override_conditions:
+      - condition_type: "anesthesia_plan"
+        weight_delta: 14.0
+        description: "麻醉计划场景，麻醉科意见权重上调"
+      - condition_type: "intraoperative"
+        weight_delta: 10.0
+        description: "术中场景，麻醉科意见权重上调"
+    exceptions: []
+
+# ============================================================
+# 科室映射（科室名称 -> 科室ID）
+# ============================================================
+dept_mapping:
+  影像科:
+    dept_id: "DEPT_004"
+    dept_code: "RAD"
+  病理科:
+    dept_id: "DEPT_003"
+    dept_code: "PATH"
+  外科:
+    dept_id: "DEPT_001"
+    dept_code: "SURG"
+  肿瘤科:
+    dept_id: "DEPT_006"
+    dept_code: "ONCO"
+  麻醉科:
+    dept_id: "DEPT_007"
+    dept_code: "ANES"
+  医务部:
+    dept_id: "DEPT_ADMIN"
+    dept_code: "ADMIN"
+  信息科:
+    dept_id: "DEPT_IT"
+    dept_code: "IT"
+
+# ============================================================
+# 告警阈值配置
+# ============================================================
+alert_thresholds:
+  dangling_reference_window_seconds: 1800      # 版本悬空检测窗口：30分钟
+  intraoperative_window_seconds: 1800           # 术中场景判定窗口：30分钟
+  alert_rate_limit_per_minute: 1                # 同一会话1分钟内最多1条告警
+  clock_skew_tolerance_seconds: 300            # 时钟偏移容差：5分钟
+
+# ============================================================
+# 权威时间戳优先级配置
+# 优先级顺序：设备时钟 > HIS时钟 > 人工补录
+# ============================================================
+authoritative_timestamp_preference:
+  preferred_order:
+    - "device"    # 设备时钟（推荐优先）
+    - "his"       # HIS系统时钟
+    - "manual"    # 人工补录
+
+# ============================================================
+# 报告格式配置
+# ============================================================
+report_format:
+  compliance_standard: "ws445_2010"  # 卫健委电子病历基本规范（2010版）
+  include_hmac: true                  # 报告包含HMAC防篡改锚定
+  include_audit_log: true            # 报告包含审计日志
+  html_template: "report_template.html"  # HTML模板文件名

@@ -1,0 +1,33 @@
+# MDT Semantic Version Controller - Docker Compose
+# Usage: docker-compose up -d
+
+version: "3.8"
+
+services:
+  mdtvc:
+    build: .
+    container_name: mdtvc
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - DATABASE_URL=sqlite:///./data/mdtvc.db
+      - HMAC_SECRET_KEY=${HMAC_SECRET_KEY:-changeme-secret-key}
+      - ALERT_WEBHOOK_URL=${ALERT_WEBHOOK_URL:-}
+      - LOG_LEVEL=INFO
+      - AUTHORITATIVE_TIMESTAMP=device
+      - CONFIG_PATH=./config.yaml
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+    networks:
+      - mdtvc-network
+
+networks:
+  mdtvc-network:
+    driver: bridge

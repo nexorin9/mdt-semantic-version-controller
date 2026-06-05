@@ -1,0 +1,1 @@
+"""Tests for MDT Semantic Version Controller"""
